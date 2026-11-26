@@ -127,6 +127,8 @@ def synthesize_pitch_corrected_carrier(
         )
         carrier_buffer.add_wave(note_info["start"], note_info["end"], frequency)
 
+    carrier_buffer.finalize(voice_data)
+
     # print("Cleanup")
     carrier = carrier_buffer.carrier
     return clean_audio.clean(carrier)

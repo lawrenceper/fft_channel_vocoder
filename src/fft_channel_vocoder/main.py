@@ -77,7 +77,7 @@ def process_midi_files(voice_data, voice_name, input_path, output_path):
     """Vocode the voice against every MIDI carrier and save the results."""
     for midi_file, midi_name in files_exist(input_path, "melody", "mid"):
         print(f"Getting carier wave from {midi_file.name}")
-        carrier_data = midi_synth.synthesize_carrier_wave(midi_file)
+        carrier_data = midi_synth.synthesize_carrier_wave(midi_file, voice_data)
         print("Applying vocoder")
         output_data = fft.vocode(voice_data, carrier_data)
         clean_io.save(output_path / f"{voice_name}_{midi_name}.wav", output_data)

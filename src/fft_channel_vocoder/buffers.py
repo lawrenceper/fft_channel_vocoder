@@ -3,9 +3,16 @@
 # holds a carrier buffer and synthesizer generators for MIDI and other purposes
 
 import numpy as np
-from .config import sample_rate
+from .config import (
+    sample_rate,
+    finalizer_enabled,
+    sibilance_threshold,
+    sibilance_hold_seconds,
+    finalizer_highpass_frequency,
+)
 from .noise_generators import pink_noise, bandlimited_sawtooth_fft, white_noise
 from .clean_audio import highpass, normalise
+from .sibilance_detector import sibilance_mask
 
 
 class Carrier_Buffer:
@@ -56,3 +63,39 @@ class Carrier_Buffer:
         """
         duration_seconds = self.total_samples / sample_rate
         self.add_wave(0, duration_seconds, frequency)
+
+    def noise_level(self):
+        """Root mean square level of the carrier, so the noise matches its loudness."""
+        level = float(np.sqrt(np.mean(self.carrier**2)))
+        return level if level > 0 else 1.0
+
+    def hiss_noise(self, length):
+        """White noise with the low end removed, matched to the carrier's loudness."""
+        noise = highpass(white_noise(length), finalizer_highpass_frequency)
+        noise_root_mean_square = float(np.sqrt(np.mean(noise**2))) + 1e-12
+        return noise / noise_root_mean_square * self.noise_level()
+
+    def finalize(
+        self,
+        voice,
+        enabled=finalizer_enabled,
+        threshold=sibilance_threshold,
+        hold_seconds=sibilance_hold_seconds,
+    ):
+        """Swap in white noise wherever the voice makes s, t, sh type sounds.
+
+        Real speech uses noise, not pitch, for these consonants. Crossfading
+        the carrier to white noise there makes the vocoder sound more human.
+
+        Args:
+            voice: 1D float32 numpy array of the voice that will be vocoded.
+            enabled: Skip all work when False. Defaults to the config setting.
+            threshold: Sibilance sensitivity from 0 to 1. Lower catches more.
+            hold_seconds: Keep the noise on this long after a hiss ends.
+        """
+        if not enabled:
+            return
+        length = min(len(voice), self.total_samples)
+        mask = sibilance_mask(voice[:length], threshold, hold_seconds)
+        noise = self.hiss_noise(length)
+        self.carrier[:length] = self.carrier[:length] * (1 - mask) + noise * mask

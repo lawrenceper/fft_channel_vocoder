@@ -45,6 +45,30 @@ Same as `vocoder_fft_size` but for the pitch correction step. You can adjust thi
 
 Same as `vocoder_hop` but for the pitch correction step.
 
+### note_gap_fill_seconds
+
+When two MIDI notes have a short silent gap between them, the previous note keeps playing until the next one starts, so the vocoded voice never drops out mid-phrase. Any gap this many seconds long or shorter gets filled. Longer gaps stay silent, so real rests in your melody are kept.
+
+- 0 — Turns gap filling off
+- 0.5 — Default
+- 2 — Fills almost every gap, good for legato speech
+
+### finalizer_enabled
+
+When true, the vocoder listens for hissy consonants in your voice, like s, t, sh, ch, and z, and swaps the carrier to white noise during them. Real speech makes these sounds with air noise, not with pitch, so this makes the output sound much more like a person talking. Applies to MIDI melodies and scale files. Set to false to get the classic buzzy robot sound. Default is true.
+
+### sibilance_threshold
+
+How hissy a sound has to be before the finalizer treats it as an s or sh. It is the share of the sound's energy above 3000 Hz, from 0 to 1. Lower values catch more consonants but may also catch breathy vowels. Higher values only catch the strongest hisses. Default is 0.4.
+
+### sibilance_hold_seconds
+
+How long the finalizer keeps the noise switched on after a hissy sound ends, like the hold knob on a noise gate. This stops the noise from flickering on and off during a long s or sh. Default is 0.02, which is 20 milliseconds. Set it to 0 to turn the hold off. Values much above 0.1 can let the hiss bleed into the next vowel.
+
+### finalizer_highpass_frequency
+
+The finalizer's white noise is high pass filtered so it sounds like real air hiss, not a rumbly whoosh. Everything below this frequency, in Hz, is cut. Default is 2000. Raise it toward 4000 for thinner, sharper s sounds. Lower it toward 1000 if sh sounds lose their body.
+
 ## Opening the Configurator
 
 The easiest way to change settings is the built-in interactive configurator. Run:

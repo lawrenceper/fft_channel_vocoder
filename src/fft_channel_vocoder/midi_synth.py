@@ -1,7 +1,7 @@
 # midi_synth.py
 import numpy as np
 import mido
-from .config import sample_rate
+from .config import sample_rate, note_gap_fill_seconds
 from . import clean_audio
 from .buffers import Carrier_Buffer
 
@@ -120,6 +120,37 @@ def identify_silence_regions(schedule, total_duration):
     return silence_regions
 
 
+def is_fillable_gap(gap_start, gap_end, maximum_gap_seconds):
+    """True when a silent gap sits between two notes and is short enough to fill."""
+    has_previous_note = gap_start > 0.0
+    return has_previous_note and (gap_end - gap_start) <= maximum_gap_seconds
+
+
+def extend_notes_ending_at(schedule, gap_start, gap_end):
+    """Stretch every note that ends where the gap begins so it ends where the gap ends."""
+    for note in schedule:
+        if abs(note["end"] - gap_start) < 1e-9:
+            note["end"] = gap_end
+
+
+def fill_short_gaps(schedule, maximum_gap_seconds=note_gap_fill_seconds):
+    """Hold the previous note through short silent gaps until the next note starts.
+
+    Args:
+        schedule: List of {"note", "start", "end"} dictionaries.
+        maximum_gap_seconds: Gaps this long or shorter get filled. 0 disables.
+
+    Returns:
+        A new schedule list. The original is left untouched.
+    """
+    filled_schedule = [dict(note) for note in schedule]
+    total_duration = calculate_total_duration(filled_schedule)
+    for gap_start, gap_end in identify_silence_regions(filled_schedule, total_duration):
+        if is_fillable_gap(gap_start, gap_end, maximum_gap_seconds):
+            extend_notes_ending_at(filled_schedule, gap_start, gap_end)
+    return filled_schedule
+
+
 def calculate_total_duration(schedule):
     """Find the duration of the entire MIDI sequence."""
     if not schedule:
@@ -127,11 +158,17 @@ def calculate_total_duration(schedule):
     return max(note["end"] for note in schedule)
 
 
-def synthesize_carrier_wave(midi_file_path):
-    """Read MIDI file and generate carrier wave for vocoder."""
+def synthesize_carrier_wave(midi_file_path, voice=None):
+    """Read MIDI file and generate carrier wave for vocoder.
+
+    Args:
+        midi_file_path: Path to the .mid file.
+        voice: Optional voice array. When given, the carrier is finalized so
+            s, t, sh sounds in the voice get white noise in the carrier.
+    """
     print("Getting MIDI time events")
     events = extract_timing_events(midi_file_path)
-    schedule = build_note_schedule(events)
+    schedule = fill_short_gaps(build_note_schedule(events))
     total_duration = calculate_total_duration(schedule)
 
     if total_duration == 0.0:
@@ -146,6 +183,8 @@ def synthesize_carrier_wave(midi_file_path):
     # silence_regions = identify_silence_regions(schedule, total_duration)
     generate_notes_layer(schedule, total_duration, carrier_buffer)
     # generate_noise_layer(silence_regions, total_duration, carrier_buffer)
+    if voice is not None:
+        carrier_buffer.finalize(voice)
 
     print("Cleanup")
     carrier = carrier_buffer.carrier

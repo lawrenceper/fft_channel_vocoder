@@ -4,7 +4,7 @@ build-backend = "uv_build"
 
 [project]
 name = "fft_channel_vocoder"
-version = "1.2.0"
+version = "1.3.0"
 description = "FFT-based channel vocoder that applies spectral envelope transfer"
 readme = "README.md"
 requires-python = ">=3.10"

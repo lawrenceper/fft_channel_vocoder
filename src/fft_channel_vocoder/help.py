@@ -63,6 +63,11 @@ Settings are stored in config.json and include:
 - vocoder_hop: Hop size divisor for vocoder FFTs
 - pitch_correct_fft_size: FFT size power for pitch correction
 - pitch_correcter_hop: Hop size divisor for pitch correction FFTs
+- note_gap_fill_seconds: Hold the previous MIDI note through gaps this short
+- finalizer_enabled: Swap in white noise on s, t, sh sounds (true or false)
+- sibilance_threshold: How hissy a sound must be to count, 0 to 1
+- sibilance_hold_seconds: Keep the noise on this long after a hiss ends
+- finalizer_highpass_frequency: Cut noise below this frequency in Hz
 
 TROUBLESHOOTING:
 If no input files are found, this help message will be shown.

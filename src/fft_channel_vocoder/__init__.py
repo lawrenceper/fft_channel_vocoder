@@ -5,5 +5,5 @@
 # submodule unreachable through the package's public attributes.
 from .main import main as run_vocoder, files_exist, whisper
 
-__version__ = "0.1.0"
+__version__ = "1.3.0"
 __all__ = ["run_vocoder", "files_exist", "whisper"]
