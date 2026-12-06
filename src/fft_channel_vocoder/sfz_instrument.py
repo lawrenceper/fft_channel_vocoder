@@ -3,11 +3,10 @@
 # Builds a vocoded SFZ instrument by running the vocoder across all 128 MIDI notes.
 
 from pathlib import Path
+
+from . import clean_io, fft, sfz
 from .buffers import Carrier_Buffer
 from .midi_synth import midi_note_to_frequency
-from . import fft
-from . import clean_io
-from . import sfz
 
 
 def build_note_carrier(frequency, duration_seconds):

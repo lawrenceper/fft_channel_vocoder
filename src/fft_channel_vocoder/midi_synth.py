@@ -1,9 +1,10 @@
 # midi_synth.py
-import numpy as np
 import mido
-from .config import sample_rate, note_gap_fill_seconds
+import numpy as np
+
 from . import clean_audio
 from .buffers import Carrier_Buffer
+from .config import note_gap_fill_seconds, sample_rate
 
 
 def midi_note_to_frequency(note_number):
@@ -27,9 +28,16 @@ def merge_audio_tracks(tracks):
     return merged
 
 
+def open_midi(midi_source):
+    """Return a mido.MidiFile, opening it from disk if given a path."""
+    if isinstance(midi_source, mido.MidiFile):
+        return midi_source
+    return mido.MidiFile(midi_source)
+
+
 def extract_timing_events(midi_file_path):
-    """Parse MIDI file and extract note on/off events with timestamps."""
-    midi = mido.MidiFile(midi_file_path)
+    """Parse MIDI (a path or a mido.MidiFile) and extract timed note events."""
+    midi = open_midi(midi_file_path)
     # collect (abs_tick, track_index, msg) for all msgs
     all_msgs = []
     for ti, track in enumerate(midi.tracks):

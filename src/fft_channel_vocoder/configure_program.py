@@ -1,8 +1,8 @@
 import json
-from pathlib import Path
+
 from .config import (
-    config_file,
     DEFAULT_CONFIG,
+    config_file,
 )  # Source of Truth - I like source of truths, less code!
 
 
@@ -38,10 +38,19 @@ def show_menu():
     calculated_pitch_hop = calculated_pitch_fft // config["pitch_correcter_hop"]
     print("   Calculated pitch hop size:", calculated_pitch_hop)
     print("6. Note gap fill (seconds):", config["note_gap_fill_seconds"])
-    print("7. Finalizer (white noise on s, t, sh sounds):", "on" if config["finalizer_enabled"] else "off")
-    print("8. Sibilance threshold (0 to 1, lower catches more):", config["sibilance_threshold"])
+    print(
+        "7. Finalizer (white noise on s, t, sh sounds):",
+        "on" if config["finalizer_enabled"] else "off",
+    )
+    print(
+        "8. Sibilance threshold (0 to 1, lower catches more):",
+        config["sibilance_threshold"],
+    )
     print("9. Sibilance hold (seconds):", config["sibilance_hold_seconds"])
-    print("10. Finalizer high pass frequency (Hz):", config["finalizer_highpass_frequency"])
+    print(
+        "10. Finalizer high pass frequency (Hz):",
+        config["finalizer_highpass_frequency"],
+    )
     print("11. Exit and save")
 
     return config
@@ -115,7 +124,9 @@ def edit_setting(config):
 
         elif choice == "6":
             try:
-                value = float(input("Fill gaps up to how many seconds (0 turns it off): ").strip())
+                value = float(
+                    input("Fill gaps up to how many seconds (0 turns it off): ").strip()
+                )
                 if value >= 0:
                     config["note_gap_fill_seconds"] = value
                     save_config(config)
@@ -141,7 +152,11 @@ def edit_setting(config):
 
         elif choice == "9":
             try:
-                value = float(input("Hold time in seconds (e.g. 0.02 for 20 ms, 0 turns it off): ").strip())
+                value = float(
+                    input(
+                        "Hold time in seconds (e.g. 0.02 for 20 ms, 0 turns it off): "
+                    ).strip()
+                )
                 if 0 <= value <= 1:
                     config["sibilance_hold_seconds"] = value
                     save_config(config)

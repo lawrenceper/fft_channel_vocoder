@@ -1,8 +1,7 @@
 import numpy as np
-
 from fft_channel_vocoder.buffers import Carrier_Buffer
-from fft_channel_vocoder.config import sample_rate
 from fft_channel_vocoder.clean_audio import highpass
+from fft_channel_vocoder.config import sample_rate
 from fft_channel_vocoder.noise_generators import sine_wave, white_noise
 from fft_channel_vocoder.sibilance_detector import sibilance_mask
 

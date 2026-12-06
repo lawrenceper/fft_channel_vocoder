@@ -1,12 +1,11 @@
-import numpy as np
+from . import clean_audio
+from .buffers import Carrier_Buffer
 from .config import sample_rate
 from .pitch_corrector import (
+    PITCH_DETECT_SAMPLE_RATE,
     PitchCorrector,
     midi_note_to_frequency,
-    PITCH_DETECT_SAMPLE_RATE,
 )
-from .buffers import Carrier_Buffer
-from . import clean_audio
 
 
 def build_note_schedule_from_frames(

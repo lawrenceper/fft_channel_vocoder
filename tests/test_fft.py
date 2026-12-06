@@ -1,8 +1,7 @@
 import numpy as np
 import pytest
-
-from fft_channel_vocoder import fft as vocoder_fft
 from fft_channel_vocoder import clean_audio
+from fft_channel_vocoder import fft as vocoder_fft
 
 
 def _random_audio(num_samples, seed=0):

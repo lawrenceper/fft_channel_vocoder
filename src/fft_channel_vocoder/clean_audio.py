@@ -4,12 +4,13 @@
 # handles the heavy DSP work before applying FFT vocoder, when loading and saving files.
 
 # Source of truth
-from .config import sample_rate
+from math import gcd
 
 # import other libraries
 import numpy as np
-from math import gcd
-from scipy.signal import resample_poly, butter, sosfilt
+from scipy.signal import butter, resample_poly, sosfilt
+
+from .config import sample_rate
 
 
 def make_stereo(left, right):

@@ -4,14 +4,11 @@
 # This does the automation of opening a file, generating new sound, processing with the vocoder, and saving.
 
 from pathlib import Path
+
+from . import clean_audio, clean_io, fft, midi_synth, scale_synth
 from .config import sample_rate
-from . import fft
-from . import clean_audio
-from . import clean_io
-from . import midi_synth
-from . import scale_synth
 from .noise_generators import white_noise
-from.sfz_instrument import build_vocoded_instrument
+from .sfz_instrument import build_vocoded_instrument
 
 
 def files_exist(path, name, extension):
@@ -143,7 +140,6 @@ def main():
             build_vocoded_instrument(
                 voice_data, output_path / f"{voice_name}_ffz_instrument"
             )
-
 
         # Generate whisper track and save
         print("Generating stereo whisper track")

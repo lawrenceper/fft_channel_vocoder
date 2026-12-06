@@ -3,15 +3,16 @@
 # holds a carrier buffer and synthesizer generators for MIDI and other purposes
 
 import numpy as np
-from .config import (
-    sample_rate,
-    finalizer_enabled,
-    sibilance_threshold,
-    sibilance_hold_seconds,
-    finalizer_highpass_frequency,
-)
-from .noise_generators import pink_noise, bandlimited_sawtooth_fft, white_noise
+
 from .clean_audio import highpass, normalise
+from .config import (
+    finalizer_enabled,
+    finalizer_highpass_frequency,
+    sample_rate,
+    sibilance_hold_seconds,
+    sibilance_threshold,
+)
+from .noise_generators import bandlimited_sawtooth_fft, pink_noise, white_noise
 from .sibilance_detector import sibilance_mask
 
 

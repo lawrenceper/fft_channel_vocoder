@@ -6,6 +6,7 @@
 
 import numpy as np
 from scipy.signal import stft
+
 from .config import sample_rate
 
 SIBILANCE_CUTOFF_FREQUENCY = 3000

@@ -1,5 +1,4 @@
 import pytest
-
 from fft_channel_vocoder.pitch_corrector import (
     circular_distance,
     frequency_to_midi_note,

@@ -13,11 +13,11 @@
 # Devs will know what that means as this is a generaters model.
 
 # Import the source of truth
-from .config import sample_rate
-
 # import libraries
 import numpy as np
 from scipy.fft import irfft, rfftfreq
+
+from .config import sample_rate
 
 
 def tremolo_noise(
@@ -271,7 +271,6 @@ def impulse_train(frequency, num_samples):
     return waveform.astype(np.float32)
 
 
-
 def bandlimited_sawtooth_fft(
     frequency,
     num_samples,
@@ -294,7 +293,7 @@ def bandlimited_sawtooth_fft(
         harm_freq = h * frequency
 
         # base sawtooth amplitude with adjustable rolloff
-        amplitude = 1.0 / (h ** rolloff_exp)
+        amplitude = 1.0 / (h**rolloff_exp)
 
         # formant shaping: Gaussian bumps at vowel formant centers
         boost = 1.0
@@ -302,7 +301,9 @@ def bandlimited_sawtooth_fft(
             boost += (gain - 1.0) * np.exp(-0.5 * ((harm_freq - fc) / bw) ** 2)
 
         # presence boost to bridge toward the pink noise sibilant layer
-        boost += (presence_gain - 1.0) * np.exp(-0.5 * ((harm_freq - presence_center) / presence_width) ** 2)
+        boost += (presence_gain - 1.0) * np.exp(
+            -0.5 * ((harm_freq - presence_center) / presence_width) ** 2
+        )
 
         spectrum[bin_idx] = -1j * amplitude * boost
 

@@ -3,7 +3,8 @@
 # Imported as run_vocoder, not main: binding the name "main" here would
 # shadow the main submodule itself (fft_channel_vocoder.main), making the
 # submodule unreachable through the package's public attributes.
-from .main import main as run_vocoder, files_exist, whisper
+from .main import files_exist, whisper
+from .main import main as run_vocoder
 
 __version__ = "1.3.0"
-__all__ = ["run_vocoder", "files_exist", "whisper"]
+__all__ = ["files_exist", "run_vocoder", "whisper"]

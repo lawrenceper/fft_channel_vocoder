@@ -1,6 +1,5 @@
 import numpy as np
 import soundfile as sf
-
 from fft_channel_vocoder import clean_io
 from fft_channel_vocoder.config import sample_rate
 

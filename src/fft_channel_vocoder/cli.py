@@ -1,7 +1,8 @@
 import sys
 from pathlib import Path
-from .help import show_help
+
 from .configure_program import configure
+from .help import show_help
 from .main import main as run_vocoder
 
 

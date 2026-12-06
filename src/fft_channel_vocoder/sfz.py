@@ -11,5 +11,7 @@ def write_sfz(output_path, note_sample_pairs):
         note_sample_pairs: Iterable of (midi_note, sample_filename) tuples.
     """
     with open(output_path, "w") as file:
-        for midi_note, sample_filename in note_sample_pairs:
-            file.write(f"<region> sample={sample_filename} key={midi_note} loop_mode=one_shot\n")
+        file.writelines(
+            f"<region> sample={sample_filename} key={midi_note} loop_mode=one_shot\n"
+            for midi_note, sample_filename in note_sample_pairs
+        )

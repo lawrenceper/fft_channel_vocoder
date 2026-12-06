@@ -1,9 +1,10 @@
-import numpy as np
 import librosa
+import numpy as np
+
 from . import clean_audio
-from .config import sample_rate
 from .config import pitch_correct_fft_size as old_pitch_correct_fft_size
 from .config import pitch_correcter_hop as old_pitch_correcter_hop
+from .config import sample_rate
 
 pitch_correct_fft_size = 2**old_pitch_correct_fft_size
 pitch_correcter_hop = pitch_correct_fft_size // old_pitch_correcter_hop
@@ -49,8 +50,7 @@ def snap_note_to_scale(note_class, scale_notes):
         return None
 
     distances = [
-        circular_distance(note_index, NOTE_CLASSES.index(n))
-        for n in valid_scale_notes
+        circular_distance(note_index, NOTE_CLASSES.index(n)) for n in valid_scale_notes
     ]
     min_distance_idx = np.argmin(distances)
     return valid_scale_notes[min_distance_idx]
@@ -168,7 +168,7 @@ class PitchCorrector:
         hop_rms = librosa.feature.rms(
             y=audio_16k,
             frame_length=pitch_correct_fft_size,
-            hop_length=pitch_correcter_hop
+            hop_length=pitch_correcter_hop,
         )[0]
         peak_amplitude = float(np.max(np.abs(audio_16k))) + 1e-6
         safe_length = min(len(voiced_flags), len(hop_rms))

@@ -1,8 +1,9 @@
-from .config import sample_rate, vocoder_fft_size
 import numpy as np
-from scipy.signal import stft, istft
 from scipy.ndimage import gaussian_filter1d
+from scipy.signal import istft, stft
+
 from . import clean_audio
+from .config import sample_rate, vocoder_fft_size
 
 fft_size = 2**vocoder_fft_size
 hop = fft_size // 4

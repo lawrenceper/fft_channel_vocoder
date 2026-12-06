@@ -2,10 +2,10 @@
 
 # responsible for opening and saving files and passing them as Numpy arrays, and cleaning up audio as soon as files are opened and saved.
 
-from .config import sample_rate
-from . import clean_audio
-import numpy as np
 import soundfile as sf
+
+from . import clean_audio
+from .config import sample_rate
 
 
 def does_exist(filename):
