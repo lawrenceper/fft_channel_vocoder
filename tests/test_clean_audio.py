@@ -1,5 +1,6 @@
 import numpy as np
 import pytest
+
 from fft_channel_vocoder import clean_audio
 
 

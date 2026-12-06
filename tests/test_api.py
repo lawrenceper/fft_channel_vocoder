@@ -2,6 +2,7 @@ import mido
 import numpy as np
 import pytest
 import soundfile as sf
+
 from fft_channel_vocoder import api
 
 

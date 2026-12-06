@@ -22,16 +22,16 @@ from .sfz_instrument import build_vocoded_instrument
 
 __all__ = [
     "OUTPUT_SAMPLE_RATE",
-    "vocode",
-    "vocode_with_midi",
-    "vocode_with_scale",
-    "whisper",
     "build_sfz_instrument",
+    "build_sfz_instrument_from_file",
+    "vocode",
     "vocode_files",
     "vocode_midi_file",
     "vocode_scale_file",
+    "vocode_with_midi",
+    "vocode_with_scale",
+    "whisper",
     "whisper_file",
-    "build_sfz_instrument_from_file",
 ]
 
 

@@ -145,9 +145,9 @@ save_audio("output.wav", output, sr=96000)
 from fft_channel_vocoder.fft import vocode_signal
 
 output = vocode_signal(
-    voice,        # numpy array, 1D or 2D
-    carrier,      # numpy array, 1D or 2D
-    sample_rate=96000  # Hz
+    voice,  # numpy array, 1D or 2D
+    carrier,  # numpy array, 1D or 2D
+    sample_rate=96000,  # Hz
 )
 # Returns: vocoded audio as numpy array
 ```
@@ -429,10 +429,10 @@ synth1, sr = load_audio("synth1.wav")
 synth2, sr = load_audio("synth2.wav")
 
 # Vocode first half with synth1
-voice_first = voice[:len(voice)//2]
-voice_second = voice[len(voice)//2:]
-synth1_first = synth1[:len(synth1)//2]
-synth2_second = synth2[len(synth2)//2:]
+voice_first = voice[: len(voice) // 2]
+voice_second = voice[len(voice) // 2 :]
+synth1_first = synth1[: len(synth1) // 2]
+synth2_second = synth2[len(synth2) // 2 :]
 
 output1 = vocode_signal(voice_first, synth1_first)
 output2 = vocode_signal(voice_second, synth2_second)

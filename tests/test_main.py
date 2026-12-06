@@ -2,6 +2,7 @@ from pathlib import Path
 
 import numpy as np
 import soundfile as sf
+
 from fft_channel_vocoder import main as main_module
 from fft_channel_vocoder.config import sample_rate
 from fft_channel_vocoder.main import files_exist, load_scale, whisper
@@ -25,9 +26,7 @@ def test_files_exist_yields_nothing_when_no_files_present(tmp_path):
 
 def test_load_scale_parses_notes_and_parameters(tmp_path):
     scale_file = tmp_path / "scale1.txt"
-    scale_file.write_text(
-        "# Major scale\n" "min_freq=80\n" "max_freq=400\n" "\n" "C\n" "D\n" "E\n"
-    )
+    scale_file.write_text("# Major scale\nmin_freq=80\nmax_freq=400\n\nC\nD\nE\n")
 
     notes, params = load_scale(scale_file)
 

@@ -1,5 +1,6 @@
 import numpy as np
 import pytest
+
 from fft_channel_vocoder.buffers import Carrier_Buffer
 from fft_channel_vocoder.config import sample_rate
 
