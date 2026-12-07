@@ -1,3 +1,4 @@
+import logging
 import sys
 from pathlib import Path
 
@@ -6,7 +7,17 @@ from .help import show_help
 from .main import main as run_vocoder
 
 
+def show_progress_messages():
+    """Print the vocoder's own info log messages to the terminal as plain lines."""
+    package_logger = logging.getLogger("fft_channel_vocoder")
+    handler = logging.StreamHandler(sys.stdout)
+    handler.setFormatter(logging.Formatter("%(message)s"))
+    package_logger.addHandler(handler)
+    package_logger.setLevel(logging.INFO)
+
+
 def cli():
+    show_progress_messages()
     if len(sys.argv) < 2:
         check_and_run_vocoder()
         return

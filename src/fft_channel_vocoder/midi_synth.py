@@ -1,10 +1,13 @@
 # midi_synth.py
+import logging
 import mido
 import numpy as np
 
 from . import clean_audio
 from .buffers import Carrier_Buffer
 from .config import note_gap_fill_seconds, sample_rate
+
+logger = logging.getLogger(__name__)
 
 
 def midi_note_to_frequency(note_number):
@@ -174,7 +177,7 @@ def synthesize_carrier_wave(midi_file_path, voice=None):
         voice: Optional voice array. When given, the carrier is finalized so
             s, t, sh sounds in the voice get white noise in the carrier.
     """
-    print("Getting MIDI time events")
+    logger.info("Getting MIDI time events")
     events = extract_timing_events(midi_file_path)
     schedule = fill_short_gaps(build_note_schedule(events))
     total_duration = calculate_total_duration(schedule)
@@ -182,10 +185,10 @@ def synthesize_carrier_wave(midi_file_path, voice=None):
     if total_duration == 0.0:
         return np.array([], dtype=np.float32)
 
-    print("total_duration =", total_duration)
     total_samples = int(np.ceil(total_duration * sample_rate))
-    print("total_samples =", total_samples)
-    print("bytes_needed (approx) =", total_samples * 4, "bytes")
+    logger.debug("Total duration: %s seconds", total_duration)
+    logger.debug("Total samples: %s", total_samples)
+    logger.debug("Approximate bytes needed: %s", total_samples * 4)
 
     carrier_buffer = Carrier_Buffer(total_duration)
     # silence_regions = identify_silence_regions(schedule, total_duration)
@@ -194,6 +197,6 @@ def synthesize_carrier_wave(midi_file_path, voice=None):
     if voice is not None:
         carrier_buffer.finalize(voice)
 
-    print("Cleanup")
+    logger.debug("Cleanup")
     carrier = carrier_buffer.carrier
     return clean_audio.clean(carrier)

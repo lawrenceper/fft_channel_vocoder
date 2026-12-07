@@ -1,6 +1,6 @@
 # Configuration Guide
 
-Settings are stored in `fft_channel_vocoder/config.json`. This file is created automatically on first run with sensible defaults.
+Settings are stored in `config.json`, inside the installed `fft_channel_vocoder` package folder. This file is created automatically on first run with sensible defaults.
 
 ## Settings
 
@@ -9,21 +9,21 @@ Settings are stored in `fft_channel_vocoder/config.json`. This file is created a
 The number of audio samples per second. Higher values capture more detail but take longer to process and produce larger files.
 
 - 44100 — Standard CD quality, fastest processing
-- 48000 — Standard for video and film
+- 48000 — Standard for video and film, default
 - 96000 — High resolution, good for music production
 - 192000 — Mastering quality, slowest processing
 
-Default is 44100.
+Default is 48000.
 
 ### vocoder_fft_size
 
-The window size used for frequency analysis, entered as a power of 2. The actual window size is 2 raised to this number. For example, a value of 12 means a window of 4096 samples.
+The window size used for frequency analysis, entered as a power of 2. The actual window size is 2 raised to this number. For example, a value of 11 means a window of 2048 samples.
 
 A larger value gives more precise frequency detail but reacts more slowly to changes in the voice. A smaller value reacts faster but captures less frequency detail.
 
 - 10 — 1024 samples, fast testing
-- 11 — 2048 samples
-- 12 — 4096 samples, default, good balance
+- 11 — 2048 samples, default, good balance
+- 12 — 4096 samples
 - 13 — 8192 samples, better formant capture
 - 14 — 16384 samples, detailed analysis, slowest
 
@@ -39,11 +39,11 @@ Higher values mean more overlap between windows, which produces smoother output 
 
 ### pitch_correct_fft_size
 
-Same as `vocoder_fft_size` but for the pitch correction step. You can adjust this independently from the vocoder. Uses the same power-of-2 values.
+Same as `vocoder_fft_size` but for the pitch correction step. You can adjust this independently from the vocoder. Uses the same power-of-2 values. Default is 11.
 
 ### pitch_correcter_hop
 
-Same as `vocoder_hop` but for the pitch correction step.
+Same as `vocoder_hop` but for the pitch correction step. Default is 8.
 
 ### note_gap_fill_seconds
 
@@ -83,21 +83,34 @@ Or use the short form:
 vocode -c
 ```
 
-The menu lists all current settings and lets you pick one to change by number. After making changes, select the exit option to save. Settings take effect on the next run of `vocode`.
+The menu lists all current settings and lets you pick one to change by number. After making changes, select the exit option to save. Settings take effect on the next run of `vocode`. The same settings also apply when you use the vocoder from your own Python code through the API, described in [Advanced Usage](06-advanced-usage.md#python-api).
 
 ## Editing config.json Directly
 
-Advanced users can open `fft_channel_vocoder/config.json` in any text editor. The file looks like this:
+Advanced users can open `config.json` in any text editor. It lives inside the installed package folder. To find its exact path, run:
+
+```bash
+python3 -c "from fft_channel_vocoder.config import config_file; print(config_file)"
+```
+
+With the default settings, the file looks like this:
 
 ```json
 {
-  "sample_rate": 44100,
-  "vocoder_fft_size": 12,
+  "sample_rate": 48000,
+  "vocoder_fft_size": 11,
   "vocoder_hop": 4,
-  "pitch_correct_fft_size": 12,
-  "pitch_correcter_hop": 4
+  "pitch_correct_fft_size": 11,
+  "pitch_correcter_hop": 8,
+  "note_gap_fill_seconds": 0.5,
+  "finalizer_enabled": true,
+  "sibilance_threshold": 0.4,
+  "sibilance_hold_seconds": 0.02,
+  "finalizer_highpass_frequency": 2000
 }
 ```
+
+If your file is from an older version and is missing some of these settings, that is fine. Any missing setting uses its default.
 
 Change any value and save the file. The next run of `vocode` will use the new settings.
 

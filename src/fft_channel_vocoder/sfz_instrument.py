@@ -2,11 +2,14 @@
 
 # Builds a vocoded SFZ instrument by running the vocoder across all 128 MIDI notes.
 
+import logging
 from pathlib import Path
 
 from . import clean_io, fft, sfz
 from .buffers import Carrier_Buffer
 from .midi_synth import midi_note_to_frequency
+
+logger = logging.getLogger(__name__)
 
 
 def build_note_carrier(frequency, duration_seconds):
@@ -36,7 +39,7 @@ def build_vocoded_instrument(voice, output_path, duration_seconds=10.0):
 
     note_sample_pairs = []
     for midi_note in range(128):
-        print(f"Vocoding note {midi_note}")
+        logger.info(f"Vocoding note {midi_note}")
         frequency = midi_note_to_frequency(midi_note)
         carrier = build_note_carrier(frequency, duration_seconds)
         vocoded = fft.vocode(voice, carrier)

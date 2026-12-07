@@ -117,100 +117,140 @@ ls -lh output/ | wc -l
 
 ## Python API
 
-Use the vocoder programmatically in Python code.
+New in 1.3.0, the vocoder has a real public API in `fft_channel_vocoder.api`, so you can drop it into your own scripts, effects chains, or apps without going through the `input/` and `output/` folders.
 
-### Import and Basic Usage
+The API comes in two flavors that do the same work:
 
-```python
-from fft_channel_vocoder.fft import vocode_signal
-from fft_channel_vocoder.clean_io import load_audio, save_audio
-import numpy as np
+Data functions take numpy arrays and give back numpy arrays. Nothing touches the disk, so these are the ones to use if you are building your own processor, mixing results in memory, or feeding audio from somewhere other than a WAV file.
 
-# Load voice and carrier
-voice, sr_voice = load_audio("voice.wav")
-carrier, sr_carrier = load_audio("synth.wav")
+File functions take file paths, load the audio, call the matching data function, and save the result. These are handy for quick scripts. They create the output folder for you if it does not exist yet.
 
-# Vocode
-output = vocode_signal(voice, carrier)
+### What comes back
 
-# Save result
-save_audio("output.wav", output, sr=96000)
-```
+Every data function returns mono float32 audio at `api.OUTPUT_SAMPLE_RATE`, normalized to a peak of 1.0. The one exception is `whisper`, which returns stereo with the shape (samples, 2).
 
-### Core Functions
+`OUTPUT_SAMPLE_RATE` is the `sample_rate` setting from your config, which is 48000 by default. Use it whenever you save or play the result, so the pitch and speed come out right.
 
-#### vocode_signal()
+### What you can pass in
+
+Your input audio can be mono or stereo (shape (samples, channels)). Stereo is folded down to mono for you. If your audio is not already at `OUTPUT_SAMPLE_RATE`, pass its sample rate with the matching `sample_rate` argument and it gets resampled automatically. If you leave the sample rate out, the vocoder assumes the audio is already at `OUTPUT_SAMPLE_RATE`.
+
+### Quick start
 
 ```python
-from fft_channel_vocoder.fft import vocode_signal
+import soundfile as sf
+from fft_channel_vocoder import api
 
-output = vocode_signal(
-    voice,  # numpy array, 1D or 2D
-    carrier,  # numpy array, 1D or 2D
-    sample_rate=96000,  # Hz
+voice, voice_rate = sf.read("voice.wav")
+carrier, carrier_rate = sf.read("synth.wav")
+
+result = api.vocode(
+    voice,
+    carrier,
+    voice_sample_rate=voice_rate,
+    carrier_sample_rate=carrier_rate,
 )
-# Returns: vocoded audio as numpy array
+
+sf.write("vocoded.wav", result, api.OUTPUT_SAMPLE_RATE)
 ```
 
-#### load_audio()
+Or, with the file version, in one line:
 
 ```python
-from fft_channel_vocoder.clean_io import load_audio
+from fft_channel_vocoder import api
 
-audio, sample_rate = load_audio("file.wav")
-# Returns: (audio_array, sample_rate_int)
+api.vocode_files("voice.wav", "synth.wav", "output/vocoded.wav")
 ```
 
-#### save_audio()
+### Data functions
+
+#### api.vocode(voice, carrier, voice_sample_rate=None, carrier_sample_rate=None)
+
+Vocodes a voice against a carrier you supply, like a recorded synth pad. The output is as long as the shorter of the two inputs.
+
+#### api.vocode_with_midi(voice, midi, voice_sample_rate=None)
+
+Builds a carrier from MIDI and vocodes the voice against it. `midi` can be a path to a `.mid` file or a `mido.MidiFile` object, so you can generate MIDI in code without saving it first. The 1.3.0 gap filling and sibilance finalizer both apply here, following your config settings. Raises `ValueError` if the MIDI has no notes in it.
 
 ```python
-from fft_channel_vocoder.clean_io import save_audio
+import mido
+from fft_channel_vocoder import api
 
-save_audio("output.wav", audio, sr=96000, bit_depth=24)
-# Saves audio file with specified sample rate and bit depth
+midi = mido.MidiFile()
+track = mido.MidiTrack()
+track.append(mido.Message("note_on", note=60, velocity=100, time=0))
+track.append(mido.Message("note_off", note=60, velocity=0, time=960))
+midi.tracks.append(track)
+
+result = api.vocode_with_midi(voice, midi, voice_sample_rate=voice_rate)
 ```
+
+#### api.vocode_with_scale(voice, scale_notes, min_frequency=50, max_frequency=500, voice_sample_rate=None)
+
+Detects the pitch of the voice, snaps it to a scale, synthesizes a carrier that follows that corrected melody, and vocodes the voice against it. This is the same thing a `scaleN.txt` file does in the command line tool. `scale_notes` is a list of note classes like `["c", "d", "e", "g", "a"]`, and case does not matter. `min_frequency` and `max_frequency` limit the pitch detection range in Hz.
+
+#### api.whisper(voice, voice_sample_rate=None)
+
+Makes a stereo whisper by vocoding the voice against two independent white noise sources, one per channel. Returns shape (samples, 2).
+
+#### api.build_sfz_instrument(voice, output_folder, voice_sample_rate=None, note_duration_seconds=10.0)
+
+Vocodes the voice across all 128 MIDI notes and writes a playable SFZ instrument into `output_folder`. This is the one data function that always writes files, because an SFZ instrument is a folder of samples plus a text file. It returns the path to `instrument.sfz`. Heads up that this runs the vocoder 128 times, so keep the voice short, ten seconds or less.
+
+### File functions
+
+Each of these loads WAV files with the same cleaning the command line tool uses, calls the matching data function, saves a 32-bit float WAV, and returns the output path.
+
+`api.vocode_files(voice_path, carrier_path, output_path)` vocodes a voice WAV against a carrier WAV.
+
+`api.vocode_midi_file(voice_path, midi_path, output_path)` vocodes a voice WAV against a MIDI file.
+
+`api.vocode_scale_file(voice_path, scale_path, output_path)` vocodes a voice WAV against a scale text file, reading the optional `min_freq=` and `max_freq=` lines just like the command line tool.
+
+`api.whisper_file(voice_path, output_path)` saves a stereo whisper.
+
+`api.build_sfz_instrument_from_file(voice_path, output_folder)` builds an SFZ instrument from a voice WAV and returns the path to `instrument.sfz`.
+
+### Settings and the API
+
+The API uses the same `config.json` as the `vocode` command, so FFT size, sample rate, gap filling, and the finalizer all follow whatever you set with `vocode -c`. Settings are read once when the package is first imported, so if you change them, restart your Python program to pick up the new values.
+
+### Progress messages and logging
+
+Starting in 1.3.0, the vocoder reports its progress through Python's standard `logging` module instead of printing. When you use it as a library it stays completely quiet by default, so it will not clutter your app's output. If you want to hear what it is doing, turn on logging in your own program:
+
+```python
+import logging
+
+logging.basicConfig(level=logging.INFO)
+```
+
+Use `logging.DEBUG` for extra detail, like how long the MIDI carrier is and roughly how much memory it needs. The logger name is `fft_channel_vocoder`, so you can also configure just this package with `logging.getLogger("fft_channel_vocoder")`.
+
+The `vocode` command turns on info level messages for you, so the command line tool still tells you what it is working on, the same as before.
+
+### A note on real-time use
+
+The vocoder works on whole blocks of audio at once, not sample by sample, so it is not a low-latency live effect out of the box. You can still use it in a block-based processor by handing it chunks of audio. Bigger chunks sound smoother. Very small chunks, much shorter than the FFT window (2048 samples by default), will not have enough audio to analyze well, and you may hear seams where the chunks meet.
 
 ### Advanced: Custom Processing Loop
 
 ```python
-from fft_channel_vocoder.fft import vocode_signal
-from fft_channel_vocoder.clean_io import load_audio, save_audio
+from pathlib import Path
+from fft_channel_vocoder import api
 
-# Process multiple combinations
-voices = ["voice1.wav", "voice2.wav"]
-carriers = ["synth.wav", "melody.wav"]
+voices = ["voice_a.wav", "voice_b.wav"]
+carriers = ["pad.wav", "lead.wav"]
 
 for voice_file in voices:
-    voice, sr = load_audio(f"input/{voice_file}")
-    
     for carrier_file in carriers:
-        carrier, sr = load_audio(f"input/{carrier_file}")
-        
-        # Vocode
-        output = vocode_signal(voice, carrier)
-        
-        # Save
-        output_name = f"{voice_file[:-4]}_{carrier_file[:-4]}.wav"
-        save_audio(f"output/{output_name}", output, sr=96000)
-        
+        output_name = f"{Path(voice_file).stem}_{Path(carrier_file).stem}.wav"
+        api.vocode_files(
+            f"input/{voice_file}",
+            f"input/{carrier_file}",
+            f"output/{output_name}",
+        )
         print(f"Saved: {output_name}")
-```
-
-### Advanced: Real-time Processing
-
-For real-time or streaming use:
-
-```python
-from fft_channel_vocoder.fft import vocode_signal
-import numpy as np
-
-# Process in chunks
-chunk_size = 4096  # samples
-voice_chunk = np.random.randn(chunk_size)  # Your input
-carrier_chunk = np.random.randn(chunk_size)
-
-output_chunk = vocode_signal(voice_chunk, carrier_chunk)
-# Process output_chunk immediately (send to speakers, etc.)
 ```
 
 ---
@@ -219,67 +259,42 @@ output_chunk = vocode_signal(voice_chunk, carrier_chunk)
 
 ### Workflow 1: AB Testing
 
-Compare the vocoder with original signals:
+Compare the vocoder with the original signals:
 
 ```python
-from fft_channel_vocoder.fft import vocode_signal
-from fft_channel_vocoder.clean_io import load_audio, save_audio
+import soundfile as sf
+from fft_channel_vocoder import api
 
-voice, sr = load_audio("voice.wav")
-carrier, sr = load_audio("carrier.wav")
+voice, voice_rate = sf.read("voice.wav")
+carrier, carrier_rate = sf.read("carrier.wav")
 
-# Original carrier
-save_audio("output/original_carrier.wav", carrier, sr=sr)
+vocoded = api.vocode(voice, carrier, voice_rate, carrier_rate)
 
-# Vocoded
-vocoded = vocode_signal(voice, carrier)
-save_audio("output/vocoded.wav", vocoded, sr=sr)
-
-# Voice alone (for reference)
-save_audio("output/voice_alone.wav", voice, sr=sr)
+sf.write("output/vocoded.wav", vocoded, api.OUTPUT_SAMPLE_RATE)
+sf.write("output/original_carrier.wav", carrier, carrier_rate)
+sf.write("output/voice_alone.wav", voice, voice_rate)
 ```
 
-Open all three in your DAW side-by-side for comparison.
+Open all three in your DAW side by side for comparison.
 
-### Workflow 2: Spectral Smoothing Variations
+### Workflow 2: Finalizer On Versus Off
 
-Test different formant extraction levels:
-
-```python
-from fft_channel_vocoder.fft import vocode_signal
-from fft_channel_vocoder.clean_io import load_audio, save_audio
-from scipy import ndimage
-
-voice, sr = load_audio("voice.wav")
-carrier, sr = load_audio("carrier.wav")
-
-# Current: smooth with sigma=5
-output_normal = vocode_signal(voice, carrier)
-save_audio("output/vocoded_normal.wav", output_normal, sr=sr)
-
-# Note: To test smoothing variations, you'd need to modify
-# fft.py temporarily or create custom versions
-```
+Because settings are read when the package is imported, the easiest way to compare is two separate runs. Run your script once, then turn the finalizer off with `vocode -c` (option 7), and run it again with a different output name. Listen for how crisp the s and t sounds are in each.
 
 ### Workflow 3: Batch with Quality Levels
 
-Process the same files at different quality settings using the configurator:
+Process the same files at different quality settings. This script finds your `config.json`, changes it, and runs the vocoder for each quality level:
 
 ```bash
 #!/bin/bash
 
-# Function to update config using the configurator
 update_config() {
-    local sample_rate=$1
-    local fft_size=$2
     python3 -c "
 import json
-from pathlib import Path
-
-config_file = Path('fft_channel_vocoder/config.json')
+from fft_channel_vocoder.config import config_file
 config = json.loads(config_file.read_text())
-config['sample_rate'] = $sample_rate
-config['vocoder_fft_size'] = $fft_size
+config['sample_rate'] = $1
+config['vocoder_fft_size'] = $2
 config_file.write_text(json.dumps(config, indent=2))
 "
 }
@@ -290,7 +305,7 @@ vocode
 mv output output_fast
 
 # Standard version
-update_config 96000 12
+update_config 48000 11
 vocode
 mv output output_standard
 
@@ -300,26 +315,7 @@ vocode
 mv output output_hq
 ```
 
-**Or manually between runs**:
-```bash
-# Fast version
-vocode --config
-# Select 1, enter 44100, select 2, enter 10, select 6 to save
-vocode
-mv output output_fast
-
-# Standard version
-vocode --config
-# Select 1, enter 96000, select 2, enter 12, select 6 to save
-vocode
-mv output output_standard
-
-# High quality version
-vocode --config
-# Select 1, enter 96000, select 2, enter 13, select 6 to save
-vocode
-mv output output_hq
-```
+**Or manually between runs**: run `vocode -c`, pick option 1 to set the sample rate, pick option 2 to set the FFT size, then pick option 11 to save and exit. Run `vocode`, then rename the `output` folder before the next round.
 
 ---
 
@@ -370,97 +366,83 @@ Create a Reaper action to automate:
 
 ## Advanced Audio Techniques
 
-### Technique 1: Spectral Morphing
-
-Create transitions between different vocal characters:
+All of these examples start with the same setup:
 
 ```python
-from fft_channel_vocoder.fft import vocode_signal
-from fft_channel_vocoder.clean_io import load_audio, save_audio
 import numpy as np
+import soundfile as sf
+from fft_channel_vocoder import api
 
-voice1, sr = load_audio("voice_bright.wav")
-voice2, sr = load_audio("voice_dark.wav")
-carrier, sr = load_audio("synth.wav")
+def load(path):
+    audio, rate = sf.read(path)
+    return audio, rate
 
-# Mix voices for "in-between" character
-for alpha in [0.0, 0.25, 0.5, 0.75, 1.0]:
-    mixed_voice = alpha * voice1 + (1 - alpha) * voice2
-    vocoded = vocode_signal(mixed_voice, carrier)
-    
-    filename = f"output/morph_{int(alpha * 100):03d}.wav"
-    save_audio(filename, vocoded, sr=sr)
-
-# Sequence these files in your DAW for smooth morphing
+def save(path, audio):
+    sf.write(path, audio, api.OUTPUT_SAMPLE_RATE)
 ```
+
+### Technique 1: Spectral Morphing
+
+Create transitions between different vocal characters by blending two voices before vocoding. The two voices need to be the same length and sample rate for the blend to line up.
+
+```python
+voice_bright, rate = load("voice_bright.wav")
+voice_dark, _ = load("voice_dark.wav")
+carrier, carrier_rate = load("synth.wav")
+
+for amount in [0.0, 0.25, 0.5, 0.75, 1.0]:
+    mixed_voice = amount * voice_bright + (1 - amount) * voice_dark
+    vocoded = api.vocode(mixed_voice, carrier, rate, carrier_rate)
+    save(f"output/morph_{int(amount * 100):03d}.wav", vocoded)
+```
+
+Sequence these files in your DAW for a smooth morph.
 
 ### Technique 2: Parallel Vocoding
 
-Blend vocoded and unvocoded signals:
+Blend the vocoded signal with the dry carrier. The dry carrier first goes through `api.prepare_audio`, the same cleanup the vocoder uses internally, so it ends up mono and at the same sample rate as the vocoded result. Then both get trimmed to the same length:
 
 ```python
-from fft_channel_vocoder.fft import vocode_signal
-from fft_channel_vocoder.clean_io import load_audio, save_audio
+voice, voice_rate = load("voice.wav")
+carrier, carrier_rate = load("carrier.wav")
 
-voice, sr = load_audio("voice.wav")
-carrier, sr = load_audio("carrier.wav")
+vocoded = api.vocode(voice, carrier, voice_rate, carrier_rate)
+dry_carrier = api.prepare_audio(carrier, carrier_rate)[: len(vocoded)]
+vocoded = vocoded[: len(dry_carrier)]
 
-# Vocoded version
-vocoded = vocode_signal(voice, carrier)
-
-# Mix: 70% vocoded, 30% original carrier
-mix_ratio = 0.7
-output = mix_ratio * vocoded + (1 - mix_ratio) * carrier
-
-save_audio("output/parallel_vocoded.wav", output, sr=sr)
+mix_ratio = 0.7  # 70 percent vocoded, 30 percent dry carrier
+save("output/parallel_vocoded.wav", mix_ratio * vocoded + (1 - mix_ratio) * dry_carrier)
 ```
 
 ### Technique 3: Time-Varying Carrier
 
-Use different carriers for different sections:
+Use a different carrier for each half of the voice:
 
 ```python
-from fft_channel_vocoder.fft import vocode_signal
-from fft_channel_vocoder.clean_io import load_audio, save_audio
-import numpy as np
+voice, voice_rate = load("voice.wav")
+synth_one, rate_one = load("synth1.wav")
+synth_two, rate_two = load("synth2.wav")
 
-voice, sr = load_audio("voice.wav")
-synth1, sr = load_audio("synth1.wav")
-synth2, sr = load_audio("synth2.wav")
+half = len(voice) // 2
+first = api.vocode(voice[:half], synth_one, voice_rate, rate_one)
+second = api.vocode(voice[half:], synth_two, voice_rate, rate_two)
 
-# Vocode first half with synth1
-voice_first = voice[: len(voice) // 2]
-voice_second = voice[len(voice) // 2 :]
-synth1_first = synth1[: len(synth1) // 2]
-synth2_second = synth2[len(synth2) // 2 :]
-
-output1 = vocode_signal(voice_first, synth1_first)
-output2 = vocode_signal(voice_second, synth2_second)
-
-output = np.concatenate([output1, output2])
-save_audio("output/timevarying.wav", output, sr=sr)
+save("output/time_varying.wav", np.concatenate([first, second]))
 ```
 
 ### Technique 4: Spectral Layering
 
-Vocode the same voice with multiple carriers and blend:
+Vocode the same voice against a recorded synth and a MIDI melody, then blend:
 
 ```python
-from fft_channel_vocoder.fft import vocode_signal
-from fft_channel_vocoder.clean_io import load_audio, save_audio
+voice, voice_rate = load("voice.wav")
+synth, synth_rate = load("synth.wav")
 
-voice, sr = load_audio("voice.wav")
-synth1, sr = load_audio("synth1.wav")
-synth2, sr = load_audio("synth2.wav")
+from_synth = api.vocode(voice, synth, voice_rate, synth_rate)
+from_midi = api.vocode_with_midi(voice, "melody.mid", voice_rate)
 
-# Create three versions
-output1 = vocode_signal(voice, synth1)
-output2 = vocode_signal(voice, synth2)
-
-# Equal blend
-blended = (output1 + output2) / 2
-
-save_audio("output/blended.wav", blended, sr=sr)
+length = min(len(from_synth), len(from_midi))
+save("output/layered.wav", (from_synth[:length] + from_midi[:length]) / 2)
 ```
 
 ---

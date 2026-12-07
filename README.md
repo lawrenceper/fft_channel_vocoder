@@ -26,6 +26,8 @@ Hear the FFT Vocoder in action:
 - **Multiple Input Formats**: Supports voice files, MIDI files (synthesized to carrier waves), pre-generated synth wave files, and scale-based pitch correction
 - **Pitch Correction**: Optional automatic pitch detection and correction to user-defined musical scales with noise gate
 - **Batch Processing**: Automatically processes multiple input files with consistent naming patterns
+- **Natural Consonants**: Short gaps between MIDI notes are filled so the voice never cuts out, and the sibilance finalizer swaps in white noise for s, t, and sh sounds
+- **Python API**: Use the vocoder from your own code with numpy arrays or file paths (see [Advanced Usage](docs/06-advanced-usage.md#python-api))
 - **Generator-based Design**: Uses Python generators for efficient iteration through numbered file sequences
 - **Accessibility First**: CLI interface, fully accessible to screen readers, works across platforms
 
@@ -84,6 +86,19 @@ Or run using Python module syntax:
 ```bash
 python3 -m fft_channel_vocoder
 ```
+
+### Python API
+
+```python
+import soundfile as sf
+from fft_channel_vocoder import api
+
+voice, voice_rate = sf.read("voice.wav")
+result = api.vocode_with_midi(voice, "melody.mid", voice_sample_rate=voice_rate)
+sf.write("vocoded.wav", result, api.OUTPUT_SAMPLE_RATE)
+```
+
+See the [Python API guide](docs/06-advanced-usage.md#python-api) for every function.
 
 ### Input Structure
 
@@ -150,7 +165,7 @@ output/
 
 ## Configuration
 
-Configuration is stored in `fft_channel_vocoder/config.json`. You can edit it directly or use the configuration menu:
+Configuration is stored in `config.json` inside the installed package folder. You can edit it directly or use the configuration menu:
 
 ```bash
 vocode -c
@@ -158,11 +173,18 @@ vocode -c
 
 ### Configuration Options
 
-- `sample_rate`: Audio sample rate in Hz (default: 96,000)
-- `vocoder_fft_size`: FFT window size as a power of 2 (default: 12, which equals 2^12 = 4096 samples)
+- `sample_rate`: Audio sample rate in Hz (default: 48,000)
+- `vocoder_fft_size`: FFT window size as a power of 2 (default: 11, which equals 2^11 = 2048 samples)
 - `vocoder_hop`: Hop size divisor for vocoder FFTs (default: 4, calculates as fft_size / 4)
 - `pitch_correct_fft_size`: FFT size for pitch correction as a power of 2 (default: 11, which equals 2^11 = 2048 samples)
-- `pitch_correcter_hop`: Hop size divisor for pitch correction FFTs (default: 4)
+- `pitch_correcter_hop`: Hop size divisor for pitch correction FFTs (default: 8)
+- `note_gap_fill_seconds`: MIDI gaps this short or shorter are filled by holding the previous note (default: 0.5, 0 turns it off)
+- `finalizer_enabled`: Swap the carrier to white noise during s, t, and sh sounds (default: true)
+- `sibilance_threshold`: How hissy a sound must be to count as sibilant, from 0 to 1 (default: 0.4)
+- `sibilance_hold_seconds`: How long the noise stays on after a hiss ends (default: 0.02)
+- `finalizer_highpass_frequency`: Highpass cutoff for the finalizer's noise in Hz (default: 2000)
+
+See the [Configuration Guide](docs/05-configuration.md) for details on each setting.
 
 ## Algorithm
 
@@ -176,6 +198,7 @@ The vocoder works in 5 steps:
 
 ## Module Reference
 
+- `api.py`: Public Python API for using the vocoder as a library
 - `main.py`: Core pipeline and file iteration
 - `fft.py`: FFT vocoding algorithm
 - `clean_io.py`: Audio file I/O with resampling
@@ -185,7 +208,9 @@ The vocoder works in 5 steps:
 - `pitch_corrector.py`: Pitch detection and scale-based note snapping
 - `scale_synth.py`: Pitch-corrected carrier synthesis
 - `noise_generators.py`: Noise generation utilities
-- `buffers.py`: Buffer management utilities
+- `buffers.py`: Carrier buffer, including the sibilance finalizer
+- `sibilance_detector.py`: Detects s, t, and sh sounds in the voice
+- `sfz_instrument.py` and `sfz.py`: Vocoded SFZ instrument builder
 
 ## Disclaimer
 

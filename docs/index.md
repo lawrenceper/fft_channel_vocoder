@@ -9,7 +9,7 @@ Welcome to the FFT Channel Vocoder documentation! This guide covers everything f
 3. **[Understanding the Vocoder](03-understanding.md)** — What the vocoder does and key concepts
 4. **[File Organization](04-file-organization.md)** — How to organize your input files
 5. **[Configuration Guide](05-configuration.md)** — Customize settings for your workflow
-6. **[Advanced Usage](06-advanced-usage.md)** — Batch processing and custom workflows
+6. **[Advanced Usage](06-advanced-usage.md)** — Batch processing, the Python API for developers, and custom workflows
 7. **[Troubleshooting](07-troubleshooting.md)** — Common issues and solutions
 
 ## Design and Technical Details
@@ -28,7 +28,9 @@ The FFT Channel Vocoder is a Python tool that applies the spectral characteristi
 - **Spectral Envelope Transfer** — Extracts formant information from voice and applies it to other signals
 - **Multiple Input Formats** — Supports voice files, MIDI files, and pre-generated synth waves
 - **Batch Processing** — Processes multiple files automatically
-- **High-Quality Audio** — Operates at 96 kHz sample rate by default
+- **Natural Sounding Consonants** — MIDI notes hold through short gaps, and s, t, and sh sounds get real air noise instead of buzz
+- **Python API** — Use the vocoder inside your own scripts and apps, with numpy arrays or files
+- **High-Quality Audio** — Operates at 48 kHz by default, configurable up to 192 kHz
 
 ## Who Should Use This?
 

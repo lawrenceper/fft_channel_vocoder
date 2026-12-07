@@ -1,6 +1,6 @@
 # FFT Channel Vocoder 1.3.0
 
-This release is all about making the vocoder sound more like a real human talking, and less like a robot that keeps cutting out.
+This release is all about making the vocoder sound more like a real human talking, and less like a robot that keeps cutting out. It also opens the vocoder up to developers with a brand new Python API, so you can use it inside your own scripts, effects chains, and apps.
 
 ## What's New
 
@@ -28,6 +28,31 @@ It is optional, and on by default. Two new settings control it:
 
 `finalizer_highpass_frequency` cuts the low end out of the noise, because real s, t, and sh sounds live up high. Without it, the noise had a rumbly low whoosh. The default is 2000 Hz.
 
+### A Python API for developers
+
+You can now use the vocoder as a library from your own Python code, through the new `fft_channel_vocoder.api` module. No `input/` or `output/` folders required.
+
+It comes in two flavors. Data functions take numpy arrays and give back numpy arrays without touching the disk, which is perfect if you are building your own processor or mixing results in memory. File functions take file paths, do the loading and saving for you, and create the output folder if it is missing.
+
+The data functions are `vocode`, `vocode_with_midi`, `vocode_with_scale`, `whisper`, and `build_sfz_instrument`. The file functions are `vocode_files`, `vocode_midi_file`, `vocode_scale_file`, `whisper_file`, and `build_sfz_instrument_from_file`.
+
+Input audio can be mono or stereo, at any sample rate. Just tell the API the sample rate and it resamples for you. Results come back as mono float32 at `api.OUTPUT_SAMPLE_RATE`, except whisper, which is stereo. `vocode_with_midi` even accepts a `mido.MidiFile` object, so you can generate melodies in code without saving a MIDI file first.
+
+```python
+import soundfile as sf
+from fft_channel_vocoder import api
+
+voice, voice_rate = sf.read("voice.wav")
+result = api.vocode_with_midi(voice, "melody.mid", voice_sample_rate=voice_rate)
+sf.write("vocoded.wav", result, api.OUTPUT_SAMPLE_RATE)
+```
+
+The full guide, with every function and a bunch of examples, is in the Python API section of `docs/06-advanced-usage.md`.
+
+### Progress messages now use logging
+
+The vocoder now reports progress through Python's standard `logging` module instead of `print`. When you use it as a library it stays totally quiet unless you turn logging on, so it won't clutter your app's output. The `vocode` command still shows you what it is working on, exactly like before. The noisy MIDI debug numbers (total duration, sample count, bytes needed) moved to the debug level, so the command line output is cleaner.
+
 ### Configuration menu updates
 
 `vocode -c` now has options 6 through 10 for the five new settings. Option 7 toggles the finalizer on and off each time you pick it. Exit and save has moved to option 11.
@@ -40,6 +65,12 @@ The package's internal version number was stuck at 0.1.0. It now correctly repor
 
 The help text and the configuration guide in the docs now describe the new settings.
 
+The Python API section of the docs was rewritten from scratch. The old examples used functions that did not actually exist, so they now use the real API, and every example was run to make sure it works.
+
+The docs and README now list the correct defaults (48000 Hz sample rate, FFT size 11, pitch correction hop 8) and explain how to find your `config.json` file.
+
+Fixed a "carier" typo in a progress message.
+
 ## For Developers
 
 New module `sibilance_detector.py` handles the s, t, sh detection and returns a per-sample mask.
@@ -48,7 +79,11 @@ New module `sibilance_detector.py` handles the s, t, sh detection and returns a 
 
 `midi_synth.fill_short_gaps(schedule)` holds notes through short gaps. `synthesize_carrier_wave` now takes an optional `voice` argument, which it uses to finalize the carrier.
 
-New tests cover gap filling, sibilance detection, and the finalizer. The full suite has 90 passing tests.
+New module `api.py` is the public library entry point described above, with its own tests in `tests/test_api.py`.
+
+The package now attaches a `NullHandler` to its logger, following the standard library convention, and each module logs through `logging.getLogger(__name__)`.
+
+New tests cover the API, gap filling, sibilance detection, and the finalizer. The full suite has 101 passing tests.
 
 ## Upgrading
 
